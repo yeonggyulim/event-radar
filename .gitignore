@@ -1,0 +1,4 @@
+backup*.json
+*private*.json
+seed.js
+node_modules/

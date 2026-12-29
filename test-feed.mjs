@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {normalizePublicFeed} from './feed.mjs';
+import {mergeEvents,parseFeed} from './core.mjs';
+const raw={updatedAt:'2026-12-29T10:30:00+09:00',events:[{id:'one',title:'Test',sourceUrl:'https://example.com/event',deadline:'2026-12-29T16:00:00Z',deadlinePrecision:'exact',verifiedAnswer:'SECRET',tip:'IGNORE'},{id:'bad',title:'Bad',sourceUrl:'javascript:alert(1)'},{id:'one',title:'Dupe',sourceUrl:'https://example.com/event'}]};
+const normalized=normalizePublicFeed(raw);
+assert.equal(normalized.events.length,1);assert.equal(normalized.rejected,2);assert.equal(normalized.events[0].deadline,'2026-12-30');assert.equal(normalized.events[0].status,'candidate');assert.equal(normalized.events[0].verifiedAnswer,undefined);assert.equal(normalized.events[0].tip,undefined);
+const imported=[{...normalized.events[0],id:'old-id',status:'submitted',note:'local memo'}];
+const merged=mergeEvents(imported,normalized.events);assert.equal(merged.length,1);assert.equal(merged[0].id,'old-id');assert.equal(merged[0].status,'submitted');assert.equal(merged[0].note,'local memo');
+assert.throws(()=>normalizePublicFeed({events:[]}));
+const cache=parseFeed(JSON.parse(fs.readFileSync('collected.json','utf8')));assert.ok(cache.events.length);assert.ok(cache.events.every(e=>e.status==='candidate'&&!e.note&&!e.visitDate&&!e.reviewStatus));
+console.log('Public feed checks passed.');
